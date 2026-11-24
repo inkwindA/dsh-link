@@ -1,0 +1,37 @@
+# DSH Link — remote workspace link bundle.
+#
+# This file is the bundle's own patch. It inserts one Host plugin row; the
+# profile's own cordis.patch.yml may override this row by id with a full
+# replacement config (a patch replaces the whole `config` object).
+#
+# The shipped default is the safe one: client-only, no listener, no workspace
+# roots. To make a machine controllable, set `role: host` and list its
+# workspace root(s); to make this machine the controller, keep `role: client`
+# and pair peers with `/link add`.
+- insert:
+    - id: dsh-link
+      name: '@local/dsh-link'
+      config:
+        role: client
+        listen:
+          host: 127.0.0.1
+          port: 47821
+        tls:
+          mode: self-signed
+        allowInsecure: false
+        workspaceRoots: []
+        grants:
+          default: [read]
+          requireApproval: [exec]
+        task:
+          enabled: true
+          maxConcurrent: 1
+          maxDurationMs: 1800000
+          dailyTaskLimit: 20
+          maxTokens: 32768
+        exec:
+          enabled: false
+          allowUnsandboxed: false
+        sync:
+          verify: mtime
+          allowDelete: false

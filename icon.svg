@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DSH Link">
+  <rect x="6" y="17" width="21" height="25" rx="4" fill="none" stroke="#2F6FED" stroke-width="3"/>
+  <rect x="37" y="22" width="21" height="25" rx="4" fill="none" stroke="#12A594" stroke-width="3"/>
+  <path d="M27 30.5h4.5l5 8H41" fill="none" stroke="#2F6FED" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27 37.5h4.5" fill="none" stroke="#12A594" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="27" cy="30.5" r="2.4" fill="#2F6FED"/>
+  <circle cx="41" cy="38.5" r="2.4" fill="#12A594"/>
+  <path d="M32 47.5l3 3 5.5-5.5" fill="none" stroke="#0B3B66" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

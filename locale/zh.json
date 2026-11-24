@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "远程工作区互联",
+    "description": "通过 ZeroTier 或私有网络把另一台电脑的 DSH 工作区接进来：受限文件访问、双向同步、有边界的远程任务。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

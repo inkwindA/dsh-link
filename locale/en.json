@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Remote workspace link",
+    "description": "Connect another computer's DSH workspace over ZeroTier or a private network: scoped file access, two-way sync, and bounded remote tasks.",
+    "detail": "docs/DETAIL.md"
+  }
+}
