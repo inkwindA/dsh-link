@@ -40,6 +40,36 @@ window.__ModuleLoader__.load({
       return `dshlink://pair?${params.toString()}`
     }
 
+    function parseShareLink(value) {
+      try {
+        const url = new URL(String(value ?? '').trim())
+        if (url.protocol !== 'dshlink:') return null
+        if (url.hostname !== 'session') return null
+        const peer = url.searchParams.get('peer')?.trim()
+        const token = url.searchParams.get('token')?.trim()
+        if (!peer || !token) return null
+        return { peer, token }
+      } catch {
+        return null
+      }
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text)
+        return
+      }
+      const area = document.createElement('textarea')
+      area.value = text
+      area.style.position = 'fixed'
+      area.style.opacity = '0'
+      document.body.appendChild(area)
+      area.select()
+      const ok = document.execCommand('copy')
+      area.remove()
+      if (!ok) throw new Error('copy failed')
+    }
+
     const en = {
       nav: 'Remote link',
       title: 'Remote workspace link',
@@ -57,6 +87,25 @@ window.__ModuleLoader__.load({
       sessionsSending: 'Sending…',
       sessionsSent: 'Message accepted.',
       sessionsHint: 'Cold sessions resume on the host when you send. Tool approvals stay on the host.',
+      shareSession: 'Share',
+      sharing: 'Sharing…',
+      shareCopied: 'Copied',
+      shareFailed: 'Share failed',
+      shareHint: 'Copy a link to this session for the paired controller.',
+      shareLink: 'Shared session',
+      shareLinkPlaceholder: 'Paste a dshlink://session link',
+      shareOpen: 'Open',
+      shareInvalid: 'Invalid session link.',
+      sharePeerMissing: 'This link belongs to a peer that is not paired here.',
+      shareReadOnly: 'read-only',
+      shareWritable: 'can continue',
+      shareClose: 'Close',
+      shareExpires: 'expires',
+      shares: 'Shares',
+      sharesTitle: 'Shared sessions',
+      sharesHint: 'Links are shown only when created. Expired or revoked shares cannot be redeemed.',
+      noShares: 'No active shares.',
+      shareRevoked: 'Share revoked.',
       sessionsLive: 'live',
       sessionsCold: 'saved',
       you: 'You',
@@ -230,6 +279,25 @@ window.__ModuleLoader__.load({
       sessionsSending: '发送中…',
       sessionsSent: '消息已接收。',
       sessionsHint: '发送时对端会恢复已保存的会话；工具审批仍在被控端。',
+      shareSession: '共享',
+      sharing: '共享中…',
+      shareCopied: '已复制',
+      shareFailed: '共享失败',
+      shareHint: '为已配对的控制端复制这条会话的临时链接。',
+      shareLink: '共享会话',
+      shareLinkPlaceholder: '粘贴 dshlink://session 链接',
+      shareOpen: '打开',
+      shareInvalid: '会话链接无效。',
+      sharePeerMissing: '这个链接属于尚未配对的 peer。',
+      shareReadOnly: '只读',
+      shareWritable: '可继续',
+      shareClose: '关闭',
+      shareExpires: '到期',
+      shares: '共享',
+      sharesTitle: '已共享会话',
+      sharesHint: '链接只在创建时显示；过期或撤销后不能使用。',
+      noShares: '没有有效共享。',
+      shareRevoked: '共享已撤销。',
       sessionsLive: '运行中',
       sessionsCold: '已保存',
       you: '你',
@@ -437,6 +505,13 @@ window.__ModuleLoader__.load({
       .dsh-link-empty{font-size:13px;opacity:.6;padding:6px 0}
       .dsh-link-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;opacity:.5;padding-top:4px}
       .dsh-link-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.08em;padding:8px 10px;border-radius:8px;border:1px dashed color-mix(in srgb,currentColor 30%,transparent);align-self:flex-start}
+      .dsh-link-share-button{font:inherit;font-size:12px;line-height:1;padding:5px 9px;border-radius:6px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;cursor:pointer;white-space:nowrap}
+      .dsh-link-share-button:hover:not(:disabled){background:color-mix(in srgb,currentColor 8%,transparent)}
+      .dsh-link-share-button:disabled{opacity:.6;cursor:default}
+      .dsh-link-share-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .dsh-link-share-input{flex:1;min-width:220px;font:inherit;font-size:12px;padding:6px 9px;border-radius:7px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit}
+      .dsh-link-remote-share{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;padding:7px 10px;border-radius:8px;background:color-mix(in srgb,currentColor 7%,transparent)}
+      .dsh-link-remote-share-badge{font-size:10px;padding:2px 6px;border-radius:999px;background:color-mix(in srgb,currentColor 12%,transparent);opacity:.8}
       .dsh-link-remote-page{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:calc(var(--dsh-frame-top-clearance,0px) + 12px) 16px 16px;box-sizing:border-box}
       .dsh-link-remote-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
       .dsh-link-remote-title{font-size:16px;margin:0}
@@ -613,6 +688,7 @@ window.__ModuleLoader__.load({
       const [pairing, setPairing] = useState(null)
       const [probe, setProbe] = useState(null)
       const [audit, setAudit] = useState(null)
+      const [shares, setShares] = useState(null)
       const [confirmId, setConfirmId] = useState('')
       const [copied, setCopied] = useState('')
       const [add, setAdd] = useState({ address: '', code: '', pin: '', name: '', allowAny: false })
@@ -665,6 +741,20 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (tab === 'audit' && audit === null) void loadAudit()
       }, [tab, audit, loadAudit])
+
+      const loadShares = useCallback(async () => {
+        try {
+          const result = await linkApi.action('shares', {})
+          setShares(result.shares ?? [])
+          setError('')
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        }
+      }, [linkApi])
+
+      useEffect(() => {
+        if (tab === 'shares' && shares === null) void loadShares()
+      }, [tab, shares, loadShares])
 
       const copy = useCallback(async (label, text) => {
         try {
@@ -758,7 +848,7 @@ window.__ModuleLoader__.load({
       const tabs = [
         ['overview', t('overview')],
         ...(isClient ? [['peers', t('peers')]] : []),
-        ...(isHost ? [['host', t('host')], ['approvals', t('approvals')]] : []),
+        ...(isHost ? [['host', t('host')], ['shares', t('shares')], ['approvals', t('approvals')]] : []),
         ['config', t('config')],
         ['audit', t('audit')],
       ]
@@ -1002,6 +1092,30 @@ window.__ModuleLoader__.load({
                 }, confirmId === `trusted:${peer.id}` ? t('confirmRevoke') : t('revoke')))))))
 
         content = h('div', { className: 'dsh-link-list' }, pairingCard, trustedList)
+      }
+
+      if (tab === 'shares' && isHost) {
+        content = h(Card, { title: t('sharesTitle') },
+          h('div', { className: 'dsh-link-hint' }, t('sharesHint')),
+          shares === null
+            ? h('div', { className: 'dsh-link-empty' }, t('loading'))
+            : shares.length === 0
+              ? h('div', { className: 'dsh-link-empty' }, t('noShares'))
+              : h('div', { className: 'dsh-link-list' }, shares.map(share => h('div', { key: share.id, className: 'dsh-link-item' },
+                h('div', { className: 'dsh-link-item-head' },
+                  h('strong', null, share.title || share.sessionId),
+                  h('span', { className: 'dsh-link-mono' }, share.mode === 'read' ? t('shareReadOnly') : t('shareWritable'))),
+                h('div', { className: 'dsh-link-hint' }, `${share.peerName} · ${t('shareExpires')} ${formatTime(share.expiresAt)}`),
+                h('div', { className: 'dsh-link-actions' },
+                  h(Btn, {
+                    danger: confirmId === `share:${share.id}`,
+                    onClick: async () => {
+                      if (confirmId !== `share:${share.id}`) { setConfirmId(`share:${share.id}`); return }
+                      const result = await run('revokeShare', { id: share.id }, 'shareRevoked')
+                      if (result) { setShares(null); setConfirmId('') }
+                    },
+                    disabled: busy,
+                  }, confirmId === `share:${share.id}` ? t('confirmRevoke') : t('revoke')))))))
       }
 
       if (tab === 'approvals' && isHost) {
@@ -1274,6 +1388,51 @@ window.__ModuleLoader__.load({
         footer)
     }
 
+    function SessionShareAction({ sessionId, t, api }) {
+      const [enabled, setEnabled] = useState(false)
+      const [state, setState] = useState('idle')
+      const [detail, setDetail] = useState('')
+
+      useEffect(() => {
+        let cancelled = false
+        api.state().then(snapshot => {
+          if (!cancelled) setEnabled(snapshot?.capabilities?.host === true)
+        }).catch(() => {})
+        return () => { cancelled = true }
+      }, [api])
+
+      if (!enabled) return null
+
+      const share = async () => {
+        if (state === 'busy') return
+        setState('busy')
+        setDetail('')
+        try {
+          const result = await api.action('createShare', { sessionId })
+          await copyText(result.link)
+          setState('copied')
+          setDetail(t('shareCopied'))
+          setTimeout(() => { setState('idle'); setDetail('') }, 2500)
+        } catch (error) {
+          setState('error')
+          setDetail(String(error?.message ?? error))
+        }
+      }
+
+      const label = state === 'busy' ? t('sharing')
+        : state === 'copied' ? t('shareCopied')
+          : state === 'error' ? t('shareFailed')
+            : t('shareSession')
+      return h('button', {
+        type: 'button',
+        className: 'dsh-link-share-button',
+        onClick: () => { void share() },
+        disabled: state === 'busy',
+        title: state === 'error' ? detail : t('shareHint'),
+        'aria-label': t('shareHint'),
+      }, label)
+    }
+
     function RemoteSessionsIcon({ size = 16 }) {
       return h('svg', {
         width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
@@ -1290,6 +1449,8 @@ window.__ModuleLoader__.load({
       const [sessions, setSessions] = useState([])
       const [selected, setSelected] = useState('')
       const [transcript, setTranscript] = useState(null)
+      const [share, setShare] = useState(null)
+      const [shareInput, setShareInput] = useState('')
       const [text, setText] = useState('')
       const [busy, setBusy] = useState(false)
       const [loading, setLoading] = useState(false)
@@ -1313,6 +1474,7 @@ window.__ModuleLoader__.load({
       }, [api])
 
       useEffect(() => {
+        if (share) return
         if (!peer) { setSessions([]); setSelected(''); setTranscript(null); return }
         let cancelled = false
         setLoading(true)
@@ -1325,10 +1487,10 @@ window.__ModuleLoader__.load({
         }).catch(err => { if (!cancelled) setError(String(err?.message ?? err)) })
           .finally(() => { if (!cancelled) setLoading(false) })
         return () => { cancelled = true }
-      }, [api, peer, refreshToken])
+      }, [api, peer, refreshToken, share])
 
       useEffect(() => {
-        if (!peer || !selected) { setTranscript(null); return }
+        if (share || !peer || !selected) { if (!share) setTranscript(null); return }
         let cancelled = false
         const pull = (quiet) => {
           api.action('transcript', { peer, sessionId: selected }).then(result => {
@@ -1338,22 +1500,65 @@ window.__ModuleLoader__.load({
         pull(false)
         const timer = setInterval(() => pull(true), 2000)
         return () => { cancelled = true; clearInterval(timer) }
-      }, [api, peer, selected, refreshToken])
+      }, [api, peer, selected, refreshToken, share])
+
+      useEffect(() => {
+        if (!share) return
+        let cancelled = false
+        const pull = (quiet) => {
+          api.action('shareRead', { peer: share.peer, token: share.token }).then(result => {
+            if (!cancelled) { setTranscript(result); if (!quiet) setError('') }
+          }).catch(err => { if (!cancelled && !quiet) setError(String(err?.message ?? err)) })
+        }
+        pull(false)
+        const timer = setInterval(() => pull(true), 2000)
+        return () => { cancelled = true; clearInterval(timer) }
+      }, [api, share])
 
       useEffect(() => {
         const node = logRef.current
         if (node) node.scrollTop = node.scrollHeight
       }, [transcript])
 
-      const send = async () => {
-        const value = text.trim()
-        if (!value || !peer || !selected || busy) return
+      const openShare = async () => {
+        const parsed = parseShareLink(shareInput)
+        if (!parsed) { setError(t('shareInvalid')); return }
+        const found = (snap?.peers ?? []).find(item => item.id === parsed.peer)
+        if (!found) { setError(t('sharePeerMissing')); return }
         setBusy(true); setError(''); setNotice('')
         try {
-          await api.action('prompt', { peer, sessionId: selected, text: value })
+          const result = await api.action('shareOpen', { peer: parsed.peer, token: parsed.token })
+          setShare({
+            peer: parsed.peer,
+            token: parsed.token,
+            sessionId: result.sessionId,
+            mode: result.mode,
+            title: result.title,
+            expiresAt: result.expiresAt,
+          })
+          setPeer(parsed.peer)
+          setSelected('')
+          setTranscript(null)
+          setShareInput('')
+        } catch (err) {
+          setError(String(err?.message ?? err))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const send = async () => {
+        const value = text.trim()
+        if (!value || !peer || (!selected && !share) || busy || share?.mode === 'read') return
+        setBusy(true); setError(''); setNotice('')
+        try {
+          if (share) await api.action('sharePrompt', { peer: share.peer, token: share.token, text: value })
+          else await api.action('prompt', { peer, sessionId: selected, text: value })
           setText('')
           setNotice(t('sessionsSent'))
-          const result = await api.action('transcript', { peer, sessionId: selected })
+          const result = share
+            ? await api.action('shareRead', { peer: share.peer, token: share.token })
+            : await api.action('transcript', { peer, sessionId: selected })
           setTranscript(result)
         } catch (err) {
           setError(String(err?.message ?? err))
@@ -1378,7 +1583,7 @@ window.__ModuleLoader__.load({
               h('select', {
                 className: 'dsh-link-select',
                 value: peer,
-                onChange: event => setPeer(event.target.value),
+                onChange: event => { setPeer(event.target.value); setShare(null) },
                 disabled: peers.length === 0,
               }, peers.map(item => h('option', { key: item.id, value: item.id }, item.name || item.id)))),
             h(Btn, {
@@ -1387,6 +1592,25 @@ window.__ModuleLoader__.load({
             }, t('sessionsRefresh')))),
         error ? h('div', { className: 'dsh-link-error' }, error) : null,
         notice ? h('div', { className: 'dsh-link-hint' }, notice) : null,
+        h('div', { className: 'dsh-link-share-bar' },
+          h('input', {
+            className: 'dsh-link-share-input',
+            value: shareInput,
+            placeholder: t('shareLinkPlaceholder'),
+            onChange: event => setShareInput(event.target.value),
+            onKeyDown: event => {
+              if (event.key === 'Enter') { event.preventDefault(); void openShare() }
+            },
+          }),
+          h(Btn, { onClick: () => { void openShare() }, disabled: !shareInput.trim() || busy }, t('shareOpen'))),
+        share
+          ? h('div', { className: 'dsh-link-remote-share' },
+            h('span', null, t('shareLink')),
+            h('strong', null, share.title || share.sessionId),
+            h('span', { className: 'dsh-link-remote-share-badge' }, share.mode === 'read' ? t('shareReadOnly') : t('shareWritable')),
+            h('span', { className: 'dsh-link-hint' }, `${t('shareExpires')} ${formatTime(share.expiresAt)}`),
+            h(Btn, { onClick: () => { setShare(null); setTranscript(null) } }, t('shareClose')))
+          : null,
         peers.length === 0
           ? h('div', { className: 'dsh-link-remote-empty' }, t('sessionsNoPeers'))
           : h('div', { className: 'dsh-link-remote-body' },
@@ -1400,7 +1624,7 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'dsh-link-remote-session',
                     'data-active': item.id === selected ? 'true' : 'false',
-                    onClick: () => setSelected(item.id),
+                    onClick: () => { setShare(null); setSelected(item.id) },
                   },
                     h('span', { className: 'dsh-link-remote-session-title' }, item.title || item.id),
                     h('span', { className: 'dsh-link-remote-session-meta' },
@@ -1408,12 +1632,16 @@ window.__ModuleLoader__.load({
                       h('span', null, item.live ? t('sessionsLive') : t('sessionsCold')),
                       item.cwd ? h('span', { className: 'dsh-link-mono' }, item.cwd) : null)))),
             h('section', { className: 'dsh-link-remote-chat' },
-              selectedSession
+              share
                 ? h('div', { className: 'dsh-link-remote-chat-head' },
-                  h('strong', null, selectedSession.title || selectedSession.id),
-                  h('span', { className: 'dsh-link-hint' }, selectedSession.cwd || ''))
-                : null,
-              selected
+                  h('strong', null, share.title || share.sessionId),
+                  h('span', { className: 'dsh-link-hint' }, `${t('shareExpires')} ${formatTime(share.expiresAt)}`))
+                : selectedSession
+                  ? h('div', { className: 'dsh-link-remote-chat-head' },
+                    h('strong', null, selectedSession.title || selectedSession.id),
+                    h('span', { className: 'dsh-link-hint' }, selectedSession.cwd || ''))
+                  : null,
+              (selected || share)
                 ? h('div', { className: 'dsh-link-remote-log', ref: logRef },
                   messages.length === 0
                     ? h('div', { className: 'dsh-link-empty' }, t('sessionsPick'))
@@ -1434,14 +1662,14 @@ window.__ModuleLoader__.load({
                   className: 'dsh-link-textarea',
                   rows: 2,
                   value: text,
-                  placeholder: t('sessionsCompose'),
-                  disabled: !selected || busy,
+                  placeholder: share?.mode === 'read' ? t('shareReadOnly') : t('sessionsCompose'),
+                  disabled: (!selected && !share) || busy || share?.mode === 'read',
                   onChange: event => setText(event.target.value),
                   onKeyDown: event => {
                     if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() }
                   },
                 }),
-                h(Btn, { primary: true, onClick: () => { void send() }, disabled: !selected || busy || !text.trim() },
+                h(Btn, { primary: true, onClick: () => { void send() }, disabled: (!selected && !share) || busy || share?.mode === 'read' || !text.trim() },
                   busy ? t('sessionsSending') : t('sessionsSend'))),
               h('div', { className: 'dsh-link-hint' }, t('sessionsHint')))))
     }
@@ -1477,6 +1705,13 @@ window.__ModuleLoader__.load({
           locale: NS,
           inject: () => ({ t, api }),
         }, RemoteSessionsPanel))
+        ctx.slots.inject('conversation.session.header.actions', () => ctx.slots.register({
+          name: 'conversation.session.header.actions',
+          id: 'link-share',
+          order: -5,
+          locale: NS,
+          inject: () => ({ t, api }),
+        }, SessionShareAction))
       },
     }
   },

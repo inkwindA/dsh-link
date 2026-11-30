@@ -28,26 +28,26 @@
 ```sh
 # 1. 提交版本变更
 git add -A
-git commit -m "release: v0.2.0"
+git commit -m "release: v0.3.0"
 
 # 2. 打 tag
-git tag -a v0.2.0 -m "DSH Link v0.2.0"
+git tag -a v0.3.0 -m "DSH Link v0.3.0"
 
 # 3. 推送 main 和 tag
 git push origin main
-git push origin v0.2.0
+git push origin v0.3.0
 ```
 
 4. 打开 https://github.com/inkwindA/dsh-link/releases/new
    - 选择刚推的 tag；
-   - 标题 `v0.2.0`；
+   - 标题 `v0.3.0`；
    - 内容直接粘贴 CHANGELOG 对应条目；
    - 发布（公开仓库的 Release 会附带源码 zip/tar.gz）。
 
 ## 发布后验证
 
 1. tag 压缩包可下载：
-   `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.2.0.tar.gz`
+   `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.3.0.tar.gz`
 2. 在一个**干净 profile** 里按 [DEPLOY.zh.md](DEPLOY.zh.md) 安装：
    - `plugin_manager install_bundle` 返回 `application: applied`；
    - Settings → 远程互联 出现；

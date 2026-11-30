@@ -22,7 +22,7 @@
 macOS / Linux：
 
 ```sh
-git clone --depth 1 --branch v0.2.0 \
+git clone --depth 1 --branch v0.3.0 \
   https://github.com/inkwindA/dsh-link.git \
   ~/.dsh/plugins/dsh-link
 ```
@@ -38,7 +38,7 @@ sh /tmp/dsh-link-install.sh
 Windows PowerShell：
 
 ```powershell
-git clone --depth 1 --branch v0.2.0 `
+git clone --depth 1 --branch v0.3.0 `
   https://github.com/inkwindA/dsh-link.git `
   "$HOME\.dsh\plugins\dsh-link"
 ```
@@ -55,12 +55,12 @@ irm https://raw.githubusercontent.com/inkwindA/dsh-link/main/scripts/install.ps1
 
 ```sh
 mkdir -p ~/.dsh/plugins
-curl -L https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.2.0.tar.gz -o /tmp/dsh-link.tgz
+curl -L https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.3.0.tar.gz -o /tmp/dsh-link.tgz
 tar -xzf /tmp/dsh-link.tgz -C ~/.dsh/plugins
 mv ~/.dsh/plugins/dsh-link-0.1.0 ~/.dsh/plugins/dsh-link
 ```
 
-Windows 下载 `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.2.0.zip`，解压后重命名为 `dsh-link`，放到 `%USERPROFILE%\.dsh\plugins\dsh-link`。
+Windows 下载 `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.3.0.zip`，解压后重命名为 `dsh-link`，放到 `%USERPROFILE%\.dsh\plugins\dsh-link`。
 
 **不要**放在 `/tmp`、下载目录或桌面临时位置。
 
@@ -148,6 +148,31 @@ Settings → **远程互联** → **配置** → 选 **被控端**：
 - 只读：只给 `session`，不要给 `session.send`；发送会被拒绝。
 - 读取对端对话是敏感权限；只给可信控制端。
 
+### 3.5 一键共享单条会话（0.3.0+）
+
+不想开放整个工作区的会话列表时，用单条共享：
+
+1. 被控端打开要共享的会话，点标题栏的 **共享**；
+2. 插件生成并复制 `dshlink://session?peer=...&token=...`，默认 **可继续 / 24 小时**；
+3. 控制端点侧栏 **远程对话**，把链接粘贴到输入框，点 **打开**；
+4. 只读或可写由共享时的模式决定；控制端不能越过该模式。
+
+安全边界：
+
+- 令牌只对一条会话生效，并绑定到创建时选择的控制端；其他 peer 不能兑换。
+- 令牌在 `shares.json` 里只存哈希；链接本身是 bearer secret，只通过可信渠道传递。
+- 默认 24 小时过期；被控端 Settings → 远程互联 → **共享** 可撤销。
+- 不需要给控制端 `session` / `session.send` 全局授予；单条共享独立于宽授予。
+- 被控端标题栏的“共享”使用最近配对的控制端；多控制端场景请先在设置里确认信任列表。
+- 工具审批仍在被控端完成；控制端不能代批。
+- 默认模式与 TTL 可在配置里改：
+
+```yaml
+share:
+  defaultMode: write   # 或 read
+  ttlMs: 86400000      # 24h
+```
+
 ## 4. 安全基线
 
 - ZeroTier 使用 **Private** 网络，只授权已知设备；
@@ -163,7 +188,7 @@ Settings → **远程互联** → **配置** → 选 **被控端**：
 ```sh
 cd ~/.dsh/plugins/dsh-link
 git fetch --tags
-git checkout v0.2.0        # 换成目标版本
+git checkout v0.3.0        # 换成目标版本
 ```
 
 然后在 Plugins 里把 `@local/dsh-link` 关闭再开启，或重启 DSH。配置和已配对 peer 保留；协议有不兼容变更时按 release note 重新配对。

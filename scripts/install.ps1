@@ -1,7 +1,7 @@
 # Install DSH Link source into a stable directory, then add it from the DSH UI.
 # This script never edits the DSH profile; Plugins -> Add plugin does that.
 param(
-  [string]$Version = "v0.2.0",
+  [string]$Version = "v0.3.0",
   [string]$Dest = "$HOME\.dsh\plugins\dsh-link"
 )
 

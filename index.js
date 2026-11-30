@@ -15,6 +15,7 @@
 import { AuditLog } from './lib/audit.js'
 import { ApprovalQueue } from './lib/approvals.js'
 import { LinkClient } from './lib/client.js'
+import { ShareStore, shareFilePath } from './lib/shares.js'
 import { registerCommands } from './lib/commands.js'
 import { resolveConfig } from './lib/config.js'
 import { ExecRunner } from './lib/exec.js'
@@ -41,6 +42,7 @@ export function apply(ctx, rawConfig) {
 
   const store = new LinkStore({ path: config.stateFile, deviceName: config.deviceName, logger })
   store.load()
+  const shares = new ShareStore({ path: shareFilePath(config.stateFile), ttlMs: config.share.ttlMs, logger })
   const secrets = new SecretStore({ ctx, logger })
   const audit = new AuditLog({
     path: config.audit.path,
@@ -65,6 +67,7 @@ export function apply(ctx, rawConfig) {
     approvals,
     exec,
     tasks,
+    shares,
     server,
     client: undefined,
     syncPlans: new Map(),
@@ -79,6 +82,7 @@ export function apply(ctx, rawConfig) {
       audit,
       guard,
       tasks,
+      shares,
       exec,
       approvals,
       serverInfo: () => server?.serverInfo() ?? { name: config.deviceName, fingerprint: '', address: '' },

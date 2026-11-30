@@ -38,6 +38,10 @@ Per-peer grants: `read`, `write`, `sync`, `task`, `exec`, `session`, `session.se
 
 `exec` additionally requires an approval decision on the host unless the operator removes `exec` from `grants.requireApproval`. An approval is bound to the exact payload digest; a different command, path, or parameter set cannot reuse it, and approvals expire after five minutes.
 
+## Session share links
+
+A session share is a bearer token scoped to one session and bound to one trusted controller. The host creates it from the conversation header (or a local API call), stores only its SHA-256 hash in `shares.json`, and returns the plaintext token once inside a `dshlink://session` link. Redemption requires the authenticated peer id recorded at creation, an unexpired record, and an unrevoked record; the token itself is not a peer grant and cannot be used by another controller. Shares default to 24 hours and can be read-only or writable. A writable share permits prompts through the host session controller under the session's existing preset, sandbox, and approval policy, but it does not let the controller approve host tool calls. Revoke shares from the host's settings page.
+
 ## Workspace confinement
 
 Every path is resolved through `ctx.fs`, checked with `ctx.fs.contains` against a realpath'd root, and checked for a symlink final component before mutation. Mutations pass a per-call `{ mode: 'workspace-write', workspaceRoot }` policy to the filesystem backend.
