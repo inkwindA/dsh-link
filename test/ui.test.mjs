@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { mergeConfig } from '../lib/ui.js'
+import { browseDirectory, mergeConfig, pickDirectory } from '../lib/ui.js'
 
 test('mergeConfig preserves unknown fields and merges nested sections', () => {
   const current = {
@@ -46,4 +46,54 @@ test('the browser bundle parses', async () => {
   assert.doesNotThrow(() => new Function(source))
   assert.match(source, /settings\.section/)
   assert.match(source, /settings\.section\.icon/)
+})
+
+
+test('pickDirectory uses the native capability', async () => {
+  const runtime = {
+    ctx: {
+      get: name => (name === 'directoryPicker'
+        ? { capability: () => ({ kind: 'native', pick: async () => '/tmp/work' }) }
+        : undefined),
+    },
+  }
+  assert.deepEqual(await pickDirectory(runtime), { kind: 'native', path: '/tmp/work' })
+})
+
+test('pickDirectory returns null when the native chooser is cancelled', async () => {
+  const runtime = {
+    ctx: {
+      get: name => (name === 'directoryPicker'
+        ? { capability: () => ({ kind: 'native', pick: async () => null }) }
+        : undefined),
+    },
+  }
+  assert.deepEqual(await pickDirectory(runtime), { kind: 'native', path: null })
+})
+
+test('browseDirectory lists one level through the browse capability', async () => {
+  const listing = {
+    path: '/tmp/work',
+    home: '/Users/example',
+    crumbs: [{ name: '/', path: '/', hidden: false }],
+    entries: [{ name: 'src', path: '/tmp/work/src', hidden: false }],
+    truncated: false,
+  }
+  const runtime = {
+    ctx: {
+      get: name => (name === 'directoryPicker'
+        ? { capability: () => ({ kind: 'browse', list: async () => listing }) }
+        : undefined),
+    },
+  }
+  const result = await browseDirectory(runtime, { path: '/tmp/work' })
+  assert.equal(result.kind, 'browse')
+  assert.deepEqual(result.listing, listing)
+})
+
+test('pickDirectory fails closed without a mounted picker', async () => {
+  await assert.rejects(
+    pickDirectory({ ctx: { get: () => undefined } }),
+    error => error.code === 'unavailable',
+  )
 })

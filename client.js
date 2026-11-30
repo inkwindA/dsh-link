@@ -85,6 +85,13 @@ window.__ModuleLoader__.load({
       allowInsecureLabel: 'Allow a non-loopback listener without TLS',
       workspaceRoots: 'Workspace roots (one per line)',
       localRoots: 'Local sync roots (one per line)',
+      chooseDirectory: 'Choose directory…',
+      waitingDirectory: 'Waiting for the system directory chooser…',
+      browseTitle: 'Choose a directory',
+      selectThisDirectory: 'Use this directory',
+      showHidden: 'Show hidden folders',
+      browseEmpty: 'No subfolders',
+      truncatedList: 'Too many entries; the list is truncated',
       defaultGrants: 'Default grants for new peers',
       requireApproval: 'Require approval',
       syncVerify: 'Sync verification',
@@ -193,6 +200,13 @@ window.__ModuleLoader__.load({
       allowInsecureLabel: '允许非 loopback 监听且不使用 TLS',
       workspaceRoots: '工作区根（每行一个）',
       localRoots: '本地同步源（每行一个）',
+      chooseDirectory: '选择目录…',
+      waitingDirectory: '等待系统目录选择…',
+      browseTitle: '选择目录',
+      selectThisDirectory: '选择此目录',
+      showHidden: '显示隐藏目录',
+      browseEmpty: '没有子目录',
+      truncatedList: '条目过多，已截断',
       defaultGrants: '新 peer 的默认授予',
       requireApproval: '需要审批',
       syncVerify: '同步校验',
@@ -415,6 +429,10 @@ window.__ModuleLoader__.load({
       const [confirmId, setConfirmId] = useState('')
       const [copied, setCopied] = useState('')
       const [add, setAdd] = useState({ address: '', code: '', pin: '', name: '', allowAny: false })
+      const [picking, setPicking] = useState(false)
+      const [browser, setBrowser] = useState(null)
+      const [browserHidden, setBrowserHidden] = useState(false)
+      const [browserBusy, setBrowserBusy] = useState(false)
 
       const load = useCallback(async () => {
         try {
@@ -479,6 +497,51 @@ window.__ModuleLoader__.load({
         return { ...previous, [key]: [...set] }
       })
 
+      const appendPath = (target, path) => {
+        if (!path) return
+        setForm(previous => {
+          if (!previous) return previous
+          const key = target === 'local' ? 'localText' : 'rootsText'
+          const lines = splitLines(previous[key])
+          if (!lines.includes(path)) lines.push(path)
+          return { ...previous, [key]: lines.join('\n') }
+        })
+      }
+
+      const chooseDirectory = async target => {
+        setPicking(true)
+        setError('')
+        setFlash('')
+        try {
+          const result = await linkApi.action('pickDirectory', {})
+          if (result?.kind === 'native') {
+            if (result.path) appendPath(target, result.path)
+          } else if (result?.kind === 'browse') {
+            setBrowser({ target, listing: result.listing })
+            setBrowserHidden(false)
+          } else {
+            throw new Error('unsupported directory picker')
+          }
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setPicking(false)
+        }
+      }
+
+      const browseTo = async path => {
+        setBrowserBusy(true)
+        setError('')
+        try {
+          const result = await linkApi.action('browseDirectory', { path })
+          setBrowser(previous => (previous ? { ...previous, listing: result.listing } : previous))
+        } catch (failure) {
+          setError(failure instanceof Error ? failure.message : String(failure))
+        } finally {
+          setBrowserBusy(false)
+        }
+      }
+
       const save = async () => {
         if (!form) return
         setBusy(true)
@@ -518,6 +581,7 @@ window.__ModuleLoader__.load({
       const messages = [
         error ? h(Msg, { key: 'error', kind: 'error' }, error) : null,
         flash ? h(Msg, { key: 'flash', kind: 'ok' }, flash) : null,
+        picking ? h(Msg, { key: 'picking', kind: 'ok' }, t('waitingDirectory')) : null,
       ]
 
       if (!snap) {
@@ -790,23 +854,30 @@ window.__ModuleLoader__.load({
                 }),
                 h('span', null, t('allowInsecureLabel')))),
             h('div', { className: 'dsh-link-span' },
-              h(Field, { label: t('workspaceRoots') },
+              h('div', { className: 'dsh-link-field' },
+                h('div', { className: 'dsh-link-row' },
+                  h('span', { className: 'dsh-link-field-label' }, t('workspaceRoots')),
+                  h(Btn, { onClick: () => { void chooseDirectory('roots') }, disabled: busy || picking }, t('chooseDirectory'))),
                 h('textarea', {
                   className: 'dsh-link-textarea',
                   value: form.rootsText,
                   rows: 3,
                   onChange: event => update('rootsText', event.target.value),
-                })),
-              form.role !== 'client' && form.role !== 'off' && splitLines(form.rootsText).length === 0
-                ? h(Msg, { kind: 'error' }, t('noRootsWarning')) : null),
+                }),
+                form.role !== 'client' && form.role !== 'off' && splitLines(form.rootsText).length === 0
+                  ? h(Msg, { kind: 'error' }, t('noRootsWarning')) : null)),
             h('div', { className: 'dsh-link-span' },
-              h(Field, { label: t('localRoots'), hint: t('configHint') },
+              h('div', { className: 'dsh-link-field' },
+                h('div', { className: 'dsh-link-row' },
+                  h('span', { className: 'dsh-link-field-label' }, t('localRoots')),
+                  h(Btn, { onClick: () => { void chooseDirectory('local') }, disabled: busy || picking }, t('chooseDirectory'))),
                 h('textarea', {
                   className: 'dsh-link-textarea',
                   value: form.localText,
                   rows: 2,
                   onChange: event => update('localText', event.target.value),
-                }))),
+                }),
+                h('div', { className: 'dsh-link-hint' }, t('configHint')))),
             h('div', { className: 'dsh-link-span' },
               h('div', { className: 'dsh-link-field-label' }, t('defaultGrants')),
               h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
@@ -860,9 +931,51 @@ window.__ModuleLoader__.load({
                 onChange: event => update('execEnabled', event.target.checked),
               }),
               h('span', null, t('execEnabled')))),
+          browser ? h('div', { className: 'dsh-link-card' },
+            h('div', { className: 'dsh-link-card-head' },
+              h('h3', { className: 'dsh-link-card-title' },
+                `${t('browseTitle')} · ${t(browser.target === 'local' ? 'localRoots' : 'workspaceRoots')}`),
+              h(Btn, { onClick: () => setBrowser(null) }, t('cancel'))),
+            h('div', { className: 'dsh-link-mono' }, browser.listing.path),
+            h('div', { className: 'dsh-link-actions' },
+              browser.listing.crumbs.map(crumb => h(Btn, {
+                key: crumb.path,
+                title: crumb.path,
+                onClick: () => { void browseTo(crumb.path) },
+                disabled: browserBusy,
+              }, crumb.name || crumb.path))),
+            h('label', { className: 'dsh-link-check' },
+              h('input', {
+                type: 'checkbox',
+                checked: browserHidden,
+                onChange: event => setBrowserHidden(event.target.checked),
+              }),
+              h('span', null, t('showHidden'))),
+            browser.listing.entries.filter(entry => browserHidden || !entry.hidden).length === 0
+              ? h('div', { className: 'dsh-link-empty' }, t('browseEmpty'))
+              : h('div', { className: 'dsh-link-list' },
+                browser.listing.entries
+                  .filter(entry => browserHidden || !entry.hidden)
+                  .map(entry => h('div', { key: entry.path, className: 'dsh-link-row' },
+                    h(Btn, {
+                      title: entry.path,
+                      onClick: () => { void browseTo(entry.path) },
+                      disabled: browserBusy,
+                    }, entry.name)))),
+            browser.listing.truncated ? h('div', { className: 'dsh-link-hint' }, t('truncatedList')) : null,
+            h('div', { className: 'dsh-link-actions' },
+              h(Btn, {
+                primary: true,
+                disabled: browserBusy,
+                onClick: () => {
+                  appendPath(browser.target, browser.listing.path)
+                  setBrowser(null)
+                  setBrowserHidden(false)
+                },
+              }, t('selectThisDirectory')))) : null,
           h('div', { className: 'dsh-link-hint' }, t('configHint')),
           h('div', { className: 'dsh-link-actions' },
-            h(Btn, { primary: true, onClick: () => { void save() }, disabled: busy }, t('save'))))
+            h(Btn, { primary: true, onClick: () => { void save() }, disabled: busy || picking }, t('save'))))
       }
 
       if (tab === 'audit') {
