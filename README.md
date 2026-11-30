@@ -17,6 +17,12 @@ DSH Link 把一个 DSH 实例变成可被另一台 DSH 安全访问的“工作�
 - 不支持二进制同步：DSH 的 `ctx.fs` 只有文本写入，v1 会跳过二进制文件并报告。
 - 不内置公网穿透：网络层交给 ZeroTier / WireGuard / 局域网。
 
+## 文档
+
+- [中文使用手册](docs/MANUAL.zh.md)
+- [安全模型与运维](SECURITY.md)
+- [插件详情](docs/DETAIL.zh.md)
+
 ## 安装
 
 这是一个本地 DSH bundle，不在 npm 上。两种安装方式：

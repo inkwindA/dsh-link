@@ -1,6 +1,8 @@
 # 远程工作区互联（DSH Link）
 
-DSH Link 把一台 DSH 变成可被另一台 DSH 安全访问的“工作区端”。控制端（`role: client`）不监听任何端口；工作区端（`role: host`）只绑定一个明确的 IP 地址，并在本机执行路径限制、授权、审批和审计。
+DSH Link 把一台 DSH 变成可被另一台 DSH 安全访问的“工作区端”。
+
+完整的分步使用手册见 [MANUAL.zh.md](MANUAL.zh.md)。控制端（`role: client`）不监听任何端口；工作区端（`role: host`）只绑定一个明确的 IP 地址，并在本机执行路径限制、授权、审批和审计。
 
 ## 功能
 
