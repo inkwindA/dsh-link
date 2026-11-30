@@ -7,6 +7,7 @@
   "license": "MIT",
   "exports": {
     ".": "./index.js",
+    "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
@@ -19,7 +20,8 @@
     "icon.svg",
     "README.md",
     "SECURITY.md",
-    "LICENSE"
+    "LICENSE",
+    "client.js"
   ],
   "scripts": {
     "test": "node --test",
@@ -31,6 +33,14 @@
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
     }
   }
 }

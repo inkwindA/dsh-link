@@ -2,7 +2,7 @@
 
 DSH Link 把一台 DSH 变成可被另一台 DSH 安全访问的“工作区端”。
 
-完整的分步使用手册见 [MANUAL.zh.md](MANUAL.zh.md)。控制端（`role: client`）不监听任何端口；工作区端（`role: host`）只绑定一个明确的 IP 地址，并在本机执行路径限制、授权、审批和审计。
+完整的分步使用手册见 [MANUAL.zh.md](MANUAL.zh.md)。Web GUI 的 **Settings → 远程互联** 提供配对、审批、配置和审计页面。控制端（`role: client`）不监听任何端口；工作区端（`role: host`）只绑定一个明确的 IP 地址，并在本机执行路径限制、授权、审批和审计。
 
 ## 功能
 

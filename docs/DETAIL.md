@@ -2,7 +2,7 @@
 
 DSH Link connects two DeepSeek Harness instances over a private network. One side is the **controller** (`role: client`): its Agent gets tools to work on the other side's workspace. The other side is the **workspace host** (`role: host`): it listens on one explicit IP address and enforces workspace confinement, per-peer grants, approvals, and audit.
 
-The same bundle runs on both sides; only configuration differs. For the full step-by-step Chinese manual, see [MANUAL.zh.md](MANUAL.zh.md). A controller opens no listening port at all.
+The same bundle runs on both sides; only configuration differs. For the full step-by-step Chinese manual, see [MANUAL.zh.md](MANUAL.zh.md). In the Web GUI, **Settings → Remote link** provides pairing, approvals, configuration, and audit. A controller opens no listening port at all.
 
 ## What it provides
 

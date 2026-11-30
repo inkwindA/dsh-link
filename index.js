@@ -24,6 +24,7 @@ import { LinkService } from './lib/service.js'
 import { LinkStore, SecretStore } from './lib/store.js'
 import { TaskManager } from './lib/tasks.js'
 import { registerTools } from './lib/tools.js'
+import { registerUi } from './lib/ui.js'
 
 /**
  * @param {any} ctx Cordis plugin context
@@ -100,6 +101,7 @@ export function apply(ctx, rawConfig) {
   }
 
   ctx.inject(['commands'], commandCtx => registerCommands(commandCtx, runtime))
+  ctx.inject(['webServer', 'connection'], uiCtx => registerUi(uiCtx, runtime))
 
   ctx.effect(() => async () => {
     approvals.dispose()
