@@ -8,6 +8,37 @@ window.__ModuleLoader__.load({
     const API = 'dsh-link/ui'
     const NS = 'dsh-link'
     const CAPS = ['read', 'write', 'sync', 'task', 'exec']
+    const MODES = [
+      ['client', 'modeClientTitle', 'modeClientDesc'],
+      ['host', 'modeHostTitle', 'modeHostDesc'],
+      ['both', 'modeBothTitle', 'modeBothDesc'],
+      ['off', 'modeOffTitle', 'modeOffDesc'],
+    ]
+
+    function parsePairLink(value) {
+      try {
+        const url = new URL(String(value ?? '').trim())
+        if (url.protocol !== 'dshlink:') return null
+        const address = url.searchParams.get('address')?.trim()
+        const code = url.searchParams.get('code')?.trim()
+        if (!address || !code) return null
+        const pin = url.searchParams.get('pin')?.trim() ?? ''
+        const allowAny = url.searchParams.get('allowAny') === '1'
+        if (!pin && !allowAny) return null
+        return { address, code, pin, allowAnyCertificate: allowAny }
+      } catch {
+        return null
+      }
+    }
+
+    function buildPairingLink(pairing) {
+      const params = new URLSearchParams()
+      params.set('address', pairing.address)
+      params.set('code', pairing.code)
+      if (pairing.fingerprint) params.set('pin', pairing.fingerprint)
+      else params.set('allowAny', '1')
+      return `dshlink://pair?${params.toString()}`
+    }
 
     const en = {
       nav: 'Remote link',
@@ -92,6 +123,32 @@ window.__ModuleLoader__.load({
       showHidden: 'Show hidden folders',
       browseEmpty: 'No subfolders',
       truncatedList: 'Too many entries; the list is truncated',
+      modeTitle: 'What does this machine do?',
+      modeClientTitle: 'Controller',
+      modeClientDesc: 'Use this DSH to operate another computer’s workspace. No listener.',
+      modeHostTitle: 'Workspace host',
+      modeHostDesc: 'Let another DSH operate this machine’s workspace. Opens one listener.',
+      modeBothTitle: 'Both',
+      modeBothDesc: 'Act as a controller and a workspace host.',
+      modeOffTitle: 'Off',
+      modeOffDesc: 'Stop the remote link feature on this machine.',
+      workspaceTitle: 'Allowed workspaces',
+      workspaceHint: 'Pick a folder to add it; add more roots when needed.',
+      addDirectory: 'Add folder…',
+      noRootsYet: 'No workspace folders yet.',
+      listenAddress: 'Listen address',
+      listenHint: 'Choose a ZeroTier, WireGuard, or LAN address. Port 47821 and a self-signed certificate are the defaults.',
+      clientNoListener: 'A controller does not listen. Open the Peers tab and paste the one-time pairing information from the host.',
+      goPair: 'Go to pairing',
+      advanced: 'Advanced settings',
+      advancedHint: 'Defaults work for most setups. Expand only to change the port, TLS, grants, or limits.',
+      pairLink: 'Pairing information',
+      pairLinkHint: 'Copy it from the host’s “Copy pairing information”. It contains a one-time code; do not share it.',
+      oneClickPair: 'One-click pairing',
+      badPairingLink: 'That pairing information is invalid. Copy it again from the host.',
+      copyPairingLink: 'Copy pairing information',
+      manualPair: 'Fill in manually',
+      saveAndApply: 'Save and apply',
       defaultGrants: 'Default grants for new peers',
       requireApproval: 'Require approval',
       syncVerify: 'Sync verification',
@@ -207,6 +264,32 @@ window.__ModuleLoader__.load({
       showHidden: '显示隐藏目录',
       browseEmpty: '没有子目录',
       truncatedList: '条目过多，已截断',
+      modeTitle: '这台机器做什么？',
+      modeClientTitle: '控制端',
+      modeClientDesc: '用本机 DSH 操作另一台电脑的工作区，不监听端口。',
+      modeHostTitle: '被控端',
+      modeHostDesc: '允许另一台 DSH 操作本机工作区，会监听一个地址。',
+      modeBothTitle: '两者',
+      modeBothDesc: '既作为控制端，也作为被控端。',
+      modeOffTitle: '关闭',
+      modeOffDesc: '在本机停止远程互联功能。',
+      workspaceTitle: '允许访问的工作区',
+      workspaceHint: '选择目录即可加入；需要多个根时继续添加。',
+      addDirectory: '添加目录…',
+      noRootsYet: '还没有工作区目录。',
+      listenAddress: '监听地址',
+      listenHint: '选择 ZeroTier、WireGuard 或局域网地址；默认端口 47821，TLS 自签名。',
+      clientNoListener: '控制端不需要监听。到 Peer 页面粘贴被控端的一次性配对信息即可。',
+      goPair: '去配对',
+      advanced: '高级设置',
+      advancedHint: '默认值适合大多数情况；只在需要改端口、TLS、授予或限制时展开。',
+      pairLink: '配对信息',
+      pairLinkHint: '从被控端“复制配对信息”得到，包含一次性配对码，请勿分享。',
+      oneClickPair: '一键配对',
+      badPairingLink: '配对信息无效，请从被控端重新复制。',
+      copyPairingLink: '复制配对信息',
+      manualPair: '手动填写',
+      saveAndApply: '保存并应用',
       defaultGrants: '新 peer 的默认授予',
       requireApproval: '需要审批',
       syncVerify: '同步校验',
@@ -279,10 +362,18 @@ window.__ModuleLoader__.load({
       .dsh-link-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
       .dsh-link-badge{font-size:10.5px;line-height:1.6;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:999px;padding:0 7px;opacity:.72;white-space:nowrap}
       .dsh-link-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+      .dsh-link-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      .dsh-link-mode{display:flex;gap:8px;align-items:flex-start;border:1px solid color-mix(in srgb,currentColor 18%,transparent);border-radius:10px;padding:10px;cursor:pointer;min-width:0}
+      .dsh-link-mode[data-selected="true"]{border-color:color-mix(in srgb,currentColor 40%,transparent);background:color-mix(in srgb,currentColor 5%,transparent)}
+      .dsh-link-mode input{margin-top:2px}
+      .dsh-link-mode>span{display:flex;flex-direction:column;gap:2px;font-size:12px;min-width:0}
+      .dsh-link-mode strong{font-size:13px}
+      .dsh-link-advanced{border-top:1px dashed color-mix(in srgb,currentColor 18%,transparent);padding-top:10px;display:flex;flex-direction:column;gap:10px}
+      .dsh-link-advanced summary{cursor:pointer;font-size:12px;opacity:.7}
       .dsh-link-empty{font-size:13px;opacity:.6;padding:6px 0}
       .dsh-link-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;opacity:.5;padding-top:4px}
       .dsh-link-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.08em;padding:8px 10px;border-radius:8px;border:1px dashed color-mix(in srgb,currentColor 30%,transparent);align-self:flex-start}
-      @media (max-width:680px){.dsh-link-grid{grid-template-columns:1fr}.dsh-link-kv{grid-template-columns:1fr}.dsh-link-kv dt{margin-top:4px}}
+      @media (max-width:680px){.dsh-link-grid{grid-template-columns:1fr}.dsh-link-modes{grid-template-columns:1fr}.dsh-link-kv{grid-template-columns:1fr}.dsh-link-kv dt{margin-top:4px}}
     `
 
     async function request(path, options) {
@@ -429,6 +520,7 @@ window.__ModuleLoader__.load({
       const [confirmId, setConfirmId] = useState('')
       const [copied, setCopied] = useState('')
       const [add, setAdd] = useState({ address: '', code: '', pin: '', name: '', allowAny: false })
+      const [pairLink, setPairLink] = useState('')
       const [picking, setPicking] = useState(false)
       const [browser, setBrowser] = useState(null)
       const [browserHidden, setBrowserHidden] = useState(false)
@@ -507,6 +599,10 @@ window.__ModuleLoader__.load({
           return { ...previous, [key]: lines.join('\n') }
         })
       }
+
+      const removeRoot = path => setForm(previous => (previous
+        ? { ...previous, rootsText: splitLines(previous.rootsText).filter(item => item !== path).join('\n') }
+        : previous))
 
       const chooseDirectory = async target => {
         setPicking(true)
@@ -635,7 +731,8 @@ window.__ModuleLoader__.load({
       }
 
       if (tab === 'peers' && isClient) {
-        const addForm = h(Card, { title: t('addPeer') },
+        const manualForm = h('details', { className: 'dsh-link-advanced' },
+          h('summary', null, t('manualPair')),
           h('div', { className: 'dsh-link-grid' },
             h(Field, { label: t('address'), hint: t('addressHint') },
               h('input', {
@@ -702,6 +799,30 @@ window.__ModuleLoader__.load({
                 onClick: () => { void copy('probe', probe.fingerprint) },
               }, copied === 'probe' ? t('copied') : t('copy')) : null)) : null)
 
+        const oneClick = h(Card, { title: t('oneClickPair') },
+          h(Field, { label: t('pairLink'), hint: t('pairLinkHint') },
+            h('input', {
+              className: 'dsh-link-input',
+              value: pairLink,
+              placeholder: 'dshlink://pair?address=...',
+              onChange: event => setPairLink(event.target.value),
+            })),
+          h('div', { className: 'dsh-link-actions' },
+            h(Btn, {
+              primary: true,
+              disabled: busy || pairLink.trim().length === 0,
+              onClick: async () => {
+                const parsed = parsePairLink(pairLink)
+                if (!parsed) {
+                  setError(t('badPairingLink'))
+                  return
+                }
+                const result = await run('add', parsed, 'peerAdded')
+                if (result) setPairLink('')
+              },
+            }, t('pair'))),
+          manualForm)
+
         const peerList = h(Card, { title: t('peerList') },
           snap.peers.length === 0
             ? h('div', { className: 'dsh-link-empty' }, t('noPeers'))
@@ -726,7 +847,7 @@ window.__ModuleLoader__.load({
                   disabled: busy,
                 }, confirmId === `peer:${peer.id}` ? t('confirmRemove') : t('remove')))))))
 
-        content = h('div', { className: 'dsh-link-list' }, addForm, peerList)
+        content = h('div', { className: 'dsh-link-list' }, oneClick, peerList)
       }
 
       if (tab === 'host' && isHost) {
@@ -743,12 +864,17 @@ window.__ModuleLoader__.load({
                 h('dd', null, formatTime(pairing.expiresAt))),
               h('div', { className: 'dsh-link-actions' },
                 h(Btn, {
+                  primary: true,
+                  onClick: () => { void copy('pairLink', buildPairingLink(pairing)) },
+                }, copied === 'pairLink' ? t('copied') : t('copyPairingLink')),
+                h(Btn, {
                   onClick: () => {
                     const command = `/link add ${pairing.address.replace(/^https?:\/\//, '')} --code ${pairing.code}`
                       + (pairing.fingerprint ? ` --pin ${pairing.fingerprint}` : ' --allow-any-cert')
                     void copy('command', command)
                   },
-                }, copied === 'command' ? t('copied') : t('copyCommand'))))
+                }, copied === 'command' ? t('copied') : t('copyCommand'))),
+              h('div', { className: 'dsh-link-hint' }, t('pairLinkHint')))
             : h('div', { className: 'dsh-link-empty' }, t('noCode')),
           h('div', { className: 'dsh-link-actions' },
             h(Btn, {
@@ -805,132 +931,175 @@ window.__ModuleLoader__.load({
       }
 
       if (tab === 'config' && form) {
-        content = h(Card, {
-          title: t('configTitle'),
-          actions: h(Btn, { primary: true, onClick: () => { void save() }, disabled: busy }, t('save')),
-        },
-          h('div', { className: 'dsh-link-grid' },
-            h(Field, { label: t('role') },
-              h('select', {
-                className: 'dsh-link-select',
-                value: form.role,
-                onChange: event => update('role', event.target.value),
-              },
-                ['client', 'host', 'both', 'off'].map(role => h('option', { key: role, value: role }, t(`role${role[0].toUpperCase()}${role.slice(1)}`))))),
-            h(Field, { label: t('device') },
+        const roots = splitLines(form.rootsText)
+        const addressOptions = []
+        const seenAddresses = new Set()
+        const addAddress = (address, label) => {
+          if (!address || seenAddresses.has(address)) return
+          seenAddresses.add(address)
+          addressOptions.push({ address, label })
+        }
+        addAddress('127.0.0.1', '127.0.0.1 (loopback)')
+        for (const entry of snap.localAddresses ?? []) addAddress(entry.address, `${entry.name} · ${entry.address}`)
+        addAddress(form.listenHost, form.listenHost)
+        const isHostMode = form.role === 'host' || form.role === 'both'
+
+        content = h(Card, { title: t('configTitle') },
+          h('div', { className: 'dsh-link-field' },
+            h('span', { className: 'dsh-link-field-label' }, t('modeTitle')),
+            h('div', { className: 'dsh-link-modes' }, MODES.map(([value, titleKey, descKey]) => h('label', {
+              key: value,
+              className: 'dsh-link-mode',
+              'data-selected': form.role === value ? 'true' : 'false',
+            },
               h('input', {
-                className: 'dsh-link-input',
-                value: form.deviceName,
-                onChange: event => update('deviceName', event.target.value),
-              })),
-            h(Field, { label: t('listenHost') },
-              h('input', {
-                className: 'dsh-link-input',
-                value: form.listenHost,
-                onChange: event => update('listenHost', event.target.value),
-              })),
-            h(Field, { label: t('listenPort') },
-              h('input', {
-                className: 'dsh-link-input',
-                type: 'number',
-                min: 1,
-                max: 65535,
-                value: form.listenPort,
-                onChange: event => update('listenPort', event.target.value),
-              })),
-            h(Field, { label: t('tlsMode'), hint: form.tlsMode === 'files' ? t('tlsFilesHint') : undefined },
-              h('select', {
-                className: 'dsh-link-select',
-                value: form.tlsMode,
-                onChange: event => update('tlsMode', event.target.value),
-              },
-                ['self-signed', 'files', 'off'].map(mode => h('option', { key: mode, value: mode }, mode)))),
-            h('div', { className: 'dsh-link-span' },
+                type: 'radio',
+                name: 'dsh-link-role',
+                checked: form.role === value,
+                onChange: () => update('role', value),
+              }),
+              h('span', null,
+                h('strong', null, t(titleKey)),
+                h('span', { className: 'dsh-link-hint' }, t(descKey))))))),
+          isHostMode ? h('div', { className: 'dsh-link-field' },
+            h('div', { className: 'dsh-link-row' },
+              h('span', { className: 'dsh-link-field-label' }, t('workspaceTitle')),
+              h(Btn, {
+                onClick: () => { void chooseDirectory('roots') },
+                disabled: busy || picking,
+              }, t('addDirectory'))),
+            roots.length === 0
+              ? h('div', { className: 'dsh-link-empty' }, t('noRootsYet'))
+              : h('div', { className: 'dsh-link-list' }, roots.map(path => h('div', { key: path, className: 'dsh-link-item' },
+                h('div', { className: 'dsh-link-item-head' },
+                  h('span', { className: 'dsh-link-mono' }, path),
+                  h(Btn, {
+                    onClick: () => removeRoot(path),
+                    disabled: busy,
+                  }, t('remove')))))),
+            h('div', { className: 'dsh-link-hint' }, t('workspaceHint'))) : null,
+          isHostMode ? h(Field, { label: t('listenAddress'), hint: t('listenHint') },
+            h('select', {
+              className: 'dsh-link-select',
+              value: form.listenHost,
+              onChange: event => update('listenHost', event.target.value),
+            },
+              addressOptions.map(option => h('option', { key: option.address, value: option.address }, option.label)))) : null,
+          form.role === 'client' ? h('div', { className: 'dsh-link-field' },
+            h('div', { className: 'dsh-link-hint' }, t('clientNoListener')),
+            h('div', { className: 'dsh-link-actions' },
+              h(Btn, { onClick: () => setTab('peers') }, t('goPair')))) : null,
+          form.role === 'off' ? h('div', { className: 'dsh-link-hint' }, t('modeOffDesc')) : null,
+          isHostMode && roots.length === 0 ? h(Msg, { kind: 'error' }, t('noRootsWarning')) : null,
+          h('details', { className: 'dsh-link-advanced' },
+            h('summary', null, t('advanced')),
+            h('div', { className: 'dsh-link-grid' },
+              h(Field, { label: t('device') },
+                h('input', {
+                  className: 'dsh-link-input',
+                  value: form.deviceName,
+                  onChange: event => update('deviceName', event.target.value),
+                })),
+              h(Field, { label: t('listenPort') },
+                h('input', {
+                  className: 'dsh-link-input',
+                  type: 'number',
+                  min: 1,
+                  max: 65535,
+                  value: form.listenPort,
+                  onChange: event => update('listenPort', event.target.value),
+                })),
+              h(Field, { label: t('tlsMode'), hint: form.tlsMode === 'files' ? t('tlsFilesHint') : undefined },
+                h('select', {
+                  className: 'dsh-link-select',
+                  value: form.tlsMode,
+                  onChange: event => update('tlsMode', event.target.value),
+                },
+                  ['self-signed', 'files', 'off'].map(mode => h('option', { key: mode, value: mode }, mode)))),
+              h('div', { className: 'dsh-link-span' },
+                h('label', { className: 'dsh-link-check' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: form.allowInsecure,
+                    onChange: event => update('allowInsecure', event.target.checked),
+                  }),
+                  h('span', null, t('allowInsecureLabel')))),
+              h('div', { className: 'dsh-link-span' },
+                h(Field, { label: t('workspaceRoots') },
+                  h('textarea', {
+                    className: 'dsh-link-textarea',
+                    value: form.rootsText,
+                    rows: 2,
+                    onChange: event => update('rootsText', event.target.value),
+                  }))),
+              h('div', { className: 'dsh-link-span' },
+                h('div', { className: 'dsh-link-field' },
+                  h('div', { className: 'dsh-link-row' },
+                    h('span', { className: 'dsh-link-field-label' }, t('localRoots')),
+                    h(Btn, {
+                      onClick: () => { void chooseDirectory('local') },
+                      disabled: busy || picking,
+                    }, t('chooseDirectory'))),
+                  h('textarea', {
+                    className: 'dsh-link-textarea',
+                    value: form.localText,
+                    rows: 2,
+                    onChange: event => update('localText', event.target.value),
+                  }))),
+              h('div', { className: 'dsh-link-span' },
+                h('div', { className: 'dsh-link-field-label' }, t('defaultGrants')),
+                h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: form.defaults.includes(capability),
+                    onChange: () => toggleCap('defaults', capability),
+                  }),
+                  h('span', null, capability))))),
+              h('div', { className: 'dsh-link-span' },
+                h('div', { className: 'dsh-link-field-label' }, t('requireApproval')),
+                h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
+                  h('input', {
+                    type: 'checkbox',
+                    checked: form.approvals.includes(capability),
+                    onChange: () => toggleCap('approvals', capability),
+                  }),
+                  h('span', null, capability))))),
+              h(Field, { label: t('syncVerify') },
+                h('select', {
+                  className: 'dsh-link-select',
+                  value: form.syncVerify,
+                  onChange: event => update('syncVerify', event.target.value),
+                },
+                  ['auto', 'hash'].map(value => h('option', { key: value, value }, value)))),
+              h(Field, { label: t('syncConflict') },
+                h('select', {
+                  className: 'dsh-link-select',
+                  value: form.syncConflict,
+                  onChange: event => update('syncConflict', event.target.value),
+                },
+                  ['fail', 'keep-both', 'prefer-local', 'prefer-remote'].map(value => h('option', { key: value, value }, value)))),
               h('label', { className: 'dsh-link-check' },
                 h('input', {
                   type: 'checkbox',
-                  checked: form.allowInsecure,
-                  onChange: event => update('allowInsecure', event.target.checked),
+                  checked: form.syncAllowDelete,
+                  onChange: event => update('syncAllowDelete', event.target.checked),
                 }),
-                h('span', null, t('allowInsecureLabel')))),
-            h('div', { className: 'dsh-link-span' },
-              h('div', { className: 'dsh-link-field' },
-                h('div', { className: 'dsh-link-row' },
-                  h('span', { className: 'dsh-link-field-label' }, t('workspaceRoots')),
-                  h(Btn, { onClick: () => { void chooseDirectory('roots') }, disabled: busy || picking }, t('chooseDirectory'))),
-                h('textarea', {
-                  className: 'dsh-link-textarea',
-                  value: form.rootsText,
-                  rows: 3,
-                  onChange: event => update('rootsText', event.target.value),
-                }),
-                form.role !== 'client' && form.role !== 'off' && splitLines(form.rootsText).length === 0
-                  ? h(Msg, { kind: 'error' }, t('noRootsWarning')) : null)),
-            h('div', { className: 'dsh-link-span' },
-              h('div', { className: 'dsh-link-field' },
-                h('div', { className: 'dsh-link-row' },
-                  h('span', { className: 'dsh-link-field-label' }, t('localRoots')),
-                  h(Btn, { onClick: () => { void chooseDirectory('local') }, disabled: busy || picking }, t('chooseDirectory'))),
-                h('textarea', {
-                  className: 'dsh-link-textarea',
-                  value: form.localText,
-                  rows: 2,
-                  onChange: event => update('localText', event.target.value),
-                }),
-                h('div', { className: 'dsh-link-hint' }, t('configHint')))),
-            h('div', { className: 'dsh-link-span' },
-              h('div', { className: 'dsh-link-field-label' }, t('defaultGrants')),
-              h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
+                h('span', null, t('syncDelete'))),
+              h('label', { className: 'dsh-link-check' },
                 h('input', {
                   type: 'checkbox',
-                  checked: form.defaults.includes(capability),
-                  onChange: () => toggleCap('defaults', capability),
+                  checked: form.taskEnabled,
+                  onChange: event => update('taskEnabled', event.target.checked),
                 }),
-                h('span', null, capability))))),
-            h('div', { className: 'dsh-link-span' },
-              h('div', { className: 'dsh-link-field-label' }, t('requireApproval')),
-              h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
+                h('span', null, t('taskEnabled'))),
+              h('label', { className: 'dsh-link-check' },
                 h('input', {
                   type: 'checkbox',
-                  checked: form.approvals.includes(capability),
-                  onChange: () => toggleCap('approvals', capability),
+                  checked: form.execEnabled,
+                  onChange: event => update('execEnabled', event.target.checked),
                 }),
-                h('span', null, capability))))),
-            h(Field, { label: t('syncVerify') },
-              h('select', {
-                className: 'dsh-link-select',
-                value: form.syncVerify,
-                onChange: event => update('syncVerify', event.target.value),
-              },
-                ['auto', 'hash'].map(value => h('option', { key: value, value }, value)))),
-            h(Field, { label: t('syncConflict') },
-              h('select', {
-                className: 'dsh-link-select',
-                value: form.syncConflict,
-                onChange: event => update('syncConflict', event.target.value),
-              },
-                ['fail', 'keep-both', 'prefer-local', 'prefer-remote'].map(value => h('option', { key: value, value }, value)))),
-            h('label', { className: 'dsh-link-check' },
-              h('input', {
-                type: 'checkbox',
-                checked: form.syncAllowDelete,
-                onChange: event => update('syncAllowDelete', event.target.checked),
-              }),
-              h('span', null, t('syncDelete'))),
-            h('label', { className: 'dsh-link-check' },
-              h('input', {
-                type: 'checkbox',
-                checked: form.taskEnabled,
-                onChange: event => update('taskEnabled', event.target.checked),
-              }),
-              h('span', null, t('taskEnabled'))),
-            h('label', { className: 'dsh-link-check' },
-              h('input', {
-                type: 'checkbox',
-                checked: form.execEnabled,
-                onChange: event => update('execEnabled', event.target.checked),
-              }),
-              h('span', null, t('execEnabled')))),
+                h('span', null, t('execEnabled')))),
+            h('div', { className: 'dsh-link-hint' }, t('advancedHint'))),
           browser ? h('div', { className: 'dsh-link-card' },
             h('div', { className: 'dsh-link-card-head' },
               h('h3', { className: 'dsh-link-card-title' },
@@ -975,7 +1144,7 @@ window.__ModuleLoader__.load({
               }, t('selectThisDirectory')))) : null,
           h('div', { className: 'dsh-link-hint' }, t('configHint')),
           h('div', { className: 'dsh-link-actions' },
-            h(Btn, { primary: true, onClick: () => { void save() }, disabled: busy || picking }, t('save'))))
+            h(Btn, { primary: true, onClick: () => { void save() }, disabled: busy || picking }, t('saveAndApply'))))
       }
 
       if (tab === 'audit') {
