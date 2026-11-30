@@ -96,18 +96,10 @@ export function apply(ctx, rawConfig) {
   }
 
   if ((config.role === 'client' || config.role === 'both') && config.tools.enabled) {
-    if (ctx.get('tools')) {
-      registerTools(ctx, runtime)
-    } else {
-      ctx.inject(['tools'], toolCtx => registerTools(toolCtx, runtime))
-    }
+    ctx.inject(['tools'], toolCtx => registerTools(toolCtx, runtime))
   }
 
-  if (ctx.get('commands')) {
-    registerCommands(ctx, runtime)
-  } else {
-    ctx.inject(['commands'], commandCtx => registerCommands(commandCtx, runtime))
-  }
+  ctx.inject(['commands'], commandCtx => registerCommands(commandCtx, runtime))
 
   ctx.effect(() => async () => {
     approvals.dispose()

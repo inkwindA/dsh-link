@@ -33,5 +33,5 @@
           enabled: false
           allowUnsandboxed: false
         sync:
-          verify: mtime
+          verify: auto
           allowDelete: false

@@ -76,6 +76,11 @@ test('unknown capabilities are rejected', () => {
   )
 })
 
+test('sync.verify accepts only auto or hash', () => {
+  assert.throws(() => resolveConfig({ role: 'client', sync: { verify: 'mtime' } }), /auto or hash/)
+  assert.equal(resolveConfig({ role: 'client', sync: { verify: 'hash' } }).config.sync.verify, 'hash')
+})
+
 test('role off mounts nothing', () => {
   const { config } = resolveConfig({ role: 'off' })
   assert.equal(config.role, 'off')
