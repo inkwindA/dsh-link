@@ -21,15 +21,32 @@ DSH Link 把一个 DSH 实例变成可被另一台 DSH 安全访问的“工作�
 
 ## 文档
 
+- [标准部署流程](docs/DEPLOY.zh.md)
 - [中文使用手册](docs/MANUAL.zh.md)
 - [另一台机器安装流程](docs/INSTALL.zh.md)
 - [安装与操作提示词](docs/PROMPTS.zh.md)
+- [发布流程](docs/RELEASE.zh.md)
+- [变更记录](CHANGELOG.md)
 - [安全模型与运维](SECURITY.md)
 - [插件详情](docs/DETAIL.zh.md)
 
-## 安装
+## 标准部署（其他用户）
 
-这是一个本地 DSH bundle，不在 npm 上。两种安装方式：
+要求 DSH `>= 0.2.2-rc.5`（`engines.dsh` 已声明）。固定目录安装，避免后续找不到插件源：
+
+```sh
+git clone --depth 1 --branch v0.1.0 \
+  https://github.com/inkwindA/dsh-link.git \
+  ~/.dsh/plugins/dsh-link
+```
+
+然后打开 DSH Web GUI → **Plugins → Add plugin**，选择该目录。Windows、无 git、升级、卸载和故障排查见 [docs/DEPLOY.zh.md](docs/DEPLOY.zh.md)。
+
+安装后不要移动或删除该目录：它是 profile 的 link 源。
+
+## 本地安装（开发 / 离线）
+
+也可以直接使用当前目录：
 
 - Web UI：**Plugins → Add plugin**，选择本目录；
 - 或用 `plugin_manager` 工具执行 `install_bundle`，目标为本目录的绝对路径。

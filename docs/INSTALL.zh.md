@@ -2,7 +2,9 @@
 
 目标：在第二台电脑上安装 DSH Link，把它配置成**被控端（host）**，然后从当前这台 Mac 配对过去。
 
-插件仓库：https://github.com/inkwindA/dsh-link.git（Private）
+插件仓库：https://github.com/inkwindA/dsh-link.git（Public）
+
+通用部署流程见 [DEPLOY.zh.md](DEPLOY.zh.md)。
 
 > 当前这台 Mac 已经是控制端（`role: client`）。下面的步骤都在**第二台机器**上执行，最后两步回到这台 Mac。
 
@@ -41,13 +43,14 @@ tar -xzf /tmp/dsh-link.tgz -C ~/dsh-link
 
 Windows 上可以用资源管理器解压到例如 `C:\Users\you\dsh-link`。最终目录里应能看到 `package.json`。
 
-### 方式 B：从 GitHub clone（仓库是 Private，需要登录）
+### 方式 B：从 GitHub clone（Public）
 
 ```sh
-git clone https://github.com/inkwindA/dsh-link.git ~/dsh-link
+git clone --depth 1 --branch v0.1.0 \
+  https://github.com/inkwindA/dsh-link.git ~/dsh-link
 ```
 
-没有 GitHub 登录时，先在第二台机器配置 PAT / `gh auth login`，或给它加一个只读 deploy key。
+仓库是 Public，不需要 GitHub 登录。
 
 ### 方式 C：从当前 Mac scp（两台机器都开了 SSH 时）
 
