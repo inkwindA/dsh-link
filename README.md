@@ -23,6 +23,7 @@ DSH Link 把一个 DSH 实例变成可被另一台 DSH 安全访问的“工作�
 
 - [中文使用手册](docs/MANUAL.zh.md)
 - [另一台机器安装流程](docs/INSTALL.zh.md)
+- [安装与操作提示词](docs/PROMPTS.zh.md)
 - [安全模型与运维](SECURITY.md)
 - [插件详情](docs/DETAIL.zh.md)
 

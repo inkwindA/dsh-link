@@ -119,7 +119,7 @@ DSH Link 把一台 DSH 变成可被另一台 DSH 安全访问的“工作区端�
 
 ## 2. 安装、升级、卸载
 
-第二台机器的分步安装见 [INSTALL.zh.md](INSTALL.zh.md)。
+第二台机器的分步安装见 [INSTALL.zh.md](INSTALL.zh.md)；想让 Agent 代装/代配时，用 [PROMPTS.zh.md](PROMPTS.zh.md) 里的安装提示词。
 
 ### 2.1 安装
 
