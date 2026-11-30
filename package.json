@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-link",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Remote workspace link for DeepSeek Harness over ZeroTier or another private network.",
   "type": "module",
@@ -42,7 +42,9 @@
       "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-settings",
-        "@deepseek-ai/dsh-client-ui-settings-general"
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
       ]
     }
   },

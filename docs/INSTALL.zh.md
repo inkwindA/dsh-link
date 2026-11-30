@@ -46,7 +46,7 @@ Windows 上可以用资源管理器解压到例如 `C:\Users\you\dsh-link`。最
 ### 方式 B：从 GitHub clone（Public）
 
 ```sh
-git clone --depth 1 --branch v0.1.0 \
+git clone --depth 1 --branch v0.2.0 \
   https://github.com/inkwindA/dsh-link.git ~/dsh-link
 ```
 

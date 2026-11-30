@@ -32,7 +32,9 @@ It does **not** protect against:
 
 ## Authorization
 
-Per-peer grants: `read`, `write`, `sync`, `task`, `exec`. The default grant is `read` only.
+Per-peer grants: `read`, `write`, `sync`, `task`, `exec`, `session`, `session.send`. The default grant is `read` only.
+
+`session` allows a controller to list and read top-level sessions whose cwd is inside a configured workspace root; `session.send` allows sending a prompt to those sessions. Both are fixed at pairing time and must be granted explicitly. Reading conversations is sensitive: grant `session` only to trusted controllers, and omit `session.send` when read-only access is enough. Prompts sent through `session.send` run under the host session's own preset, sandbox, and approval policy; the controller cannot approve host tool calls in this release.
 
 `exec` additionally requires an approval decision on the host unless the operator removes `exec` from `grants.requireApproval`. An approval is bound to the exact payload digest; a different command, path, or parameter set cannot reuse it, and approvals expire after five minutes.
 

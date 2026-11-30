@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.0 — 2026-11-30
+
+### Added
+
+- 远程对话：侧栏“远程对话”全局面板。
+- 列出对端工作区内的顶层会话，读取用户/助手/工具消息记录。
+- 继续对端会话：在面板里发消息，冷会话由 Host 的 session controller 按记录恢复。
+- 新授予：`session`（列出/读取会话）和 `session.send`（发送消息）。
+- Host RPC：`session.list`、`session.read`、`session.prompt`。
+- 设置页授予复选框支持 `session` / `session.send`。
+
+### Security
+
+- 会话列表和读取只包含 cwd 位于 `workspaceRoots` 内的顶层会话；子代理会话不暴露。
+- 会话授予在配对时固化；已有 peer 需要 `/link revoke` 后按新授予重新配对。
+- 读取对端对话属于敏感权限；只给可信控制端，`session.send` 单独授权。
+- 工具审批仍留在被控端；本版本不支持从控制端审批。
+
+### Changed
+
+- 版本升至 0.2.0；安装脚本和 tag 链接同步更新。
+
 ## 0.1.0 — 2026-11-30
 
 首个公开版本。

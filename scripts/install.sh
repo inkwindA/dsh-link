@@ -4,7 +4,7 @@
 set -eu
 
 REPO="${DSH_LINK_REPO:-https://github.com/inkwindA/dsh-link.git}"
-VERSION="${DSH_LINK_VERSION:-v0.1.0}"
+VERSION="${DSH_LINK_VERSION:-v0.2.0}"
 DEST="${DSH_LINK_DIR:-${HOME:?HOME is not set}/.dsh/plugins/dsh-link}"
 
 command -v git >/dev/null 2>&1 || {

@@ -22,7 +22,7 @@
 macOS / Linux：
 
 ```sh
-git clone --depth 1 --branch v0.1.0 \
+git clone --depth 1 --branch v0.2.0 \
   https://github.com/inkwindA/dsh-link.git \
   ~/.dsh/plugins/dsh-link
 ```
@@ -38,7 +38,7 @@ sh /tmp/dsh-link-install.sh
 Windows PowerShell：
 
 ```powershell
-git clone --depth 1 --branch v0.1.0 `
+git clone --depth 1 --branch v0.2.0 `
   https://github.com/inkwindA/dsh-link.git `
   "$HOME\.dsh\plugins\dsh-link"
 ```
@@ -55,12 +55,12 @@ irm https://raw.githubusercontent.com/inkwindA/dsh-link/main/scripts/install.ps1
 
 ```sh
 mkdir -p ~/.dsh/plugins
-curl -L https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.1.0.tar.gz -o /tmp/dsh-link.tgz
+curl -L https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.2.0.tar.gz -o /tmp/dsh-link.tgz
 tar -xzf /tmp/dsh-link.tgz -C ~/.dsh/plugins
 mv ~/.dsh/plugins/dsh-link-0.1.0 ~/.dsh/plugins/dsh-link
 ```
 
-Windows 下载 `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.1.0.zip`，解压后重命名为 `dsh-link`，放到 `%USERPROFILE%\.dsh\plugins\dsh-link`。
+Windows 下载 `https://github.com/inkwindA/dsh-link/archive/refs/tags/v0.2.0.zip`，解压后重命名为 `dsh-link`，放到 `%USERPROFILE%\.dsh\plugins\dsh-link`。
 
 **不要**放在 `/tmp`、下载目录或桌面临时位置。
 
@@ -127,7 +127,7 @@ Settings → **远程互联** → **配置** → 选 **被控端**：
         workspaceRoots:
           - /path/to/project
         grants:
-          default: [read, write, sync]
+          default: [read, write, sync, session, session.send]
           requireApproval: [exec]
         exec:
           enabled: false
@@ -136,6 +136,17 @@ Settings → **远程互联** → **配置** → 选 **被控端**：
 - `listen.host` 必须是本机一个具体 IP，不能是 `0.0.0.0`；
 - 非 loopback + `tls.mode: off` 会被拒绝，除非显式 `allowInsecure: true`（不推荐）；
 - `grants` 在配对时固化；改权限要先 `/link revoke` 再重新配对。
+
+### 3.4 远程对话（0.2.0+）
+
+侧栏会出现全局 **远程对话** 面板：选主机 → 选会话 → 查看记录 → 继续发消息。
+
+- Host 的 `grants.default` 必须包含 `session`（列会话/读记录）和 `session.send`（发消息）；这两个授予在**配对时固化**。
+- 已有 peer：先在被控端 `/link revoke <peer>`，改授予后重新配对。
+- 只列出 cwd 位于 `workspaceRoots` 内的顶层会话；子代理会话不暴露。
+- 打开已保存（cold）的会话时，Host 的 session controller 会按记录恢复它；工具审批仍留在被控端，控制端不能审批。
+- 只读：只给 `session`，不要给 `session.send`；发送会被拒绝。
+- 读取对端对话是敏感权限；只给可信控制端。
 
 ## 4. 安全基线
 

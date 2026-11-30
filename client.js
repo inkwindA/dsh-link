@@ -3,11 +3,11 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
-    const { useState, useEffect, useCallback } = React
+    const { useState, useEffect, useCallback, useRef } = React
 
     const API = 'dsh-link/ui'
     const NS = 'dsh-link'
-    const CAPS = ['read', 'write', 'sync', 'task', 'exec']
+    const CAPS = ['read', 'write', 'sync', 'task', 'exec', 'session', 'session.send']
     const MODES = [
       ['client', 'modeClientTitle', 'modeClientDesc'],
       ['host', 'modeHostTitle', 'modeHostDesc'],
@@ -44,6 +44,38 @@ window.__ModuleLoader__.load({
       nav: 'Remote link',
       title: 'Remote workspace link',
       subtitle: 'Pair another DSH instance, manage its workspace access, and keep this machine’s role and listener in one place.',
+      sessionsPanel: 'Remote chat',
+      sessionsTitle: 'Remote conversations',
+      sessionsSubtitle: 'Read and continue sessions on the paired host.',
+      sessionsPeer: 'Host',
+      sessionsRefresh: 'Refresh',
+      sessionsEmpty: 'No sessions in this workspace.',
+      sessionsNoPeers: 'Pair a host first.',
+      sessionsPick: 'Select a session to read it.',
+      sessionsCompose: 'Message the remote DSH…',
+      sessionsSend: 'Send',
+      sessionsSending: 'Sending…',
+      sessionsSent: 'Message accepted.',
+      sessionsHint: 'Cold sessions resume on the host when you send. Tool approvals stay on the host.',
+      sessionsLive: 'live',
+      sessionsCold: 'saved',
+      you: 'You',
+      assistant: 'Assistant',
+      tool: 'Tool',
+      'cap.read': 'Read',
+      'cap.write': 'Write',
+      'cap.sync': 'Sync',
+      'cap.task': 'Task',
+      'cap.exec': 'Exec',
+      capRead: 'Read',
+      capWrite: 'Write',
+      capSync: 'Sync',
+      capTask: 'Task',
+      capExec: 'Exec',
+      capSession: 'Sessions',
+      'cap.session': 'Sessions',
+      'cap.session.send': 'Send messages',
+      capSessionSend: 'Send messages',
       loading: 'Loading…',
       refresh: 'Refresh',
       close: 'Close',
@@ -185,6 +217,38 @@ window.__ModuleLoader__.load({
       nav: '远程互联',
       title: '远程工作区互联',
       subtitle: '配对另一台 DSH，管理它的工作区访问，并在这里集中调整本机角色与监听配置。',
+      sessionsPanel: '远程对话',
+      sessionsTitle: '远程对话',
+      sessionsSubtitle: '查看并继续已配对主机上的会话。',
+      sessionsPeer: '主机',
+      sessionsRefresh: '刷新',
+      sessionsEmpty: '这个工作区里没有会话。',
+      sessionsNoPeers: '还没有配对的主机。',
+      sessionsPick: '选择一个会话查看。',
+      sessionsCompose: '给对端 DSH 发消息…',
+      sessionsSend: '发送',
+      sessionsSending: '发送中…',
+      sessionsSent: '消息已接收。',
+      sessionsHint: '发送时对端会恢复已保存的会话；工具审批仍在被控端。',
+      sessionsLive: '运行中',
+      sessionsCold: '已保存',
+      you: '你',
+      assistant: '助手',
+      tool: '工具',
+      'cap.read': '读',
+      'cap.write': '写',
+      'cap.sync': '同步',
+      'cap.task': '任务',
+      'cap.exec': '执行',
+      capRead: '读',
+      capWrite: '写',
+      capSync: '同步',
+      capTask: '任务',
+      capExec: '执行',
+      capSession: '会话',
+      'cap.session': '会话',
+      'cap.session.send': '发送消息',
+      capSessionSend: '发送消息',
       loading: '加载中…',
       refresh: '刷新',
       close: '关闭',
@@ -373,6 +437,38 @@ window.__ModuleLoader__.load({
       .dsh-link-empty{font-size:13px;opacity:.6;padding:6px 0}
       .dsh-link-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11px;opacity:.5;padding-top:4px}
       .dsh-link-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;letter-spacing:.08em;padding:8px 10px;border-radius:8px;border:1px dashed color-mix(in srgb,currentColor 30%,transparent);align-self:flex-start}
+      .dsh-link-remote-page{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px;padding:calc(var(--dsh-frame-top-clearance,0px) + 12px) 16px 16px;box-sizing:border-box}
+      .dsh-link-remote-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+      .dsh-link-remote-title{font-size:16px;margin:0}
+      .dsh-link-remote-subtitle{font-size:12px;opacity:.6;margin:2px 0 0}
+      .dsh-link-remote-tools{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+      .dsh-link-remote-peer{display:flex;flex-direction:column;gap:4px;font-size:11px;opacity:.8}
+      .dsh-link-remote-body{display:flex;flex:1;min-height:0;gap:12px}
+      .dsh-link-remote-list{width:240px;min-width:180px;overflow:auto;border-right:1px solid color-mix(in srgb,currentColor 14%,transparent);padding-right:8px;display:flex;flex-direction:column;gap:4px}
+      .dsh-link-remote-session{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px;border:0;border-radius:8px;background:transparent;color:inherit;cursor:pointer;font:inherit}
+      .dsh-link-remote-session:hover{background:color-mix(in srgb,currentColor 6%,transparent)}
+      .dsh-link-remote-session[data-active=true]{background:color-mix(in srgb,currentColor 10%,transparent)}
+      .dsh-link-remote-session-title{font-size:13px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+      .dsh-link-remote-session-meta{display:flex;align-items:center;gap:6px;font-size:10px;opacity:.55;overflow:hidden;white-space:nowrap}
+      .dsh-link-remote-dot{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,currentColor 35%,transparent);flex:none}
+      .dsh-link-remote-dot[data-live=true]{background:#3fb950}
+      .dsh-link-remote-chat{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+      .dsh-link-remote-chat-head{display:flex;gap:8px;align-items:baseline;min-height:20px}
+      .dsh-link-remote-log{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+      .dsh-link-remote-message{display:flex;flex-direction:column;gap:3px;max-width:92%}
+      .dsh-link-remote-message[data-role=user]{align-self:flex-end;align-items:flex-end}
+      .dsh-link-remote-message[data-role=assistant]{align-self:flex-start}
+      .dsh-link-remote-message[data-tool=true]{max-width:100%;opacity:.78}
+      .dsh-link-remote-message-head{display:flex;gap:8px;font-size:10px;opacity:.55}
+      .dsh-link-remote-message-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.55;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,currentColor 6%,transparent)}
+      .dsh-link-remote-message[data-role=user] .dsh-link-remote-message-text{background:color-mix(in srgb,currentColor 12%,transparent)}
+      .dsh-link-remote-message[data-tool=true] .dsh-link-remote-message-text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;background:transparent;padding:2px 0}
+      .dsh-link-remote-message[data-error=true] .dsh-link-remote-message-text{color:#f85149}
+      .dsh-link-remote-compose{display:flex;gap:8px;align-items:flex-end}
+      .dsh-link-remote-compose .dsh-link-textarea{flex:1;min-height:44px;max-height:160px;resize:vertical}
+      .dsh-link-remote-empty{display:flex;align-items:center;justify-content:center;flex:1;font-size:13px;opacity:.55;padding:24px;text-align:center}
+      .dsh-link-error{font-size:12px;color:#f85149;background:color-mix(in srgb,#f85149 10%,transparent);padding:8px 10px;border-radius:8px}
+      @media (max-width:680px){.dsh-link-remote-body{flex-direction:column}.dsh-link-remote-list{width:auto;max-height:160px;border-right:0;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);padding:0 0 8px}}
       @media (max-width:680px){.dsh-link-grid{grid-template-columns:1fr}.dsh-link-modes{grid-template-columns:1fr}.dsh-link-kv{grid-template-columns:1fr}.dsh-link-kv dt{margin-top:4px}}
     `
 
@@ -1054,7 +1150,7 @@ window.__ModuleLoader__.load({
                     checked: form.defaults.includes(capability),
                     onChange: () => toggleCap('defaults', capability),
                   }),
-                  h('span', null, capability))))),
+                  h('span', null, t('cap.' + capability)))))),
               h('div', { className: 'dsh-link-span' },
                 h('div', { className: 'dsh-link-field-label' }, t('requireApproval')),
                 h('div', { className: 'dsh-link-checks' }, CAPS.map(capability => h('label', { key: capability, className: 'dsh-link-check' },
@@ -1063,7 +1159,7 @@ window.__ModuleLoader__.load({
                     checked: form.approvals.includes(capability),
                     onChange: () => toggleCap('approvals', capability),
                   }),
-                  h('span', null, capability))))),
+                  h('span', null, t('cap.' + capability)))))),
               h(Field, { label: t('syncVerify') },
                 h('select', {
                   className: 'dsh-link-select',
@@ -1178,6 +1274,178 @@ window.__ModuleLoader__.load({
         footer)
     }
 
+    function RemoteSessionsIcon({ size = 16 }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+      },
+      h('path', { d: 'M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-4.5 4v-4.2A2.5 2.5 0 0 1 3 13.5v-8Z' }),
+      h('path', { d: 'M7.5 8h9M7.5 11h5.5' }))
+    }
+
+    function RemoteSessionsPanel({ t, api }) {
+      const [snap, setSnap] = useState(null)
+      const [peer, setPeer] = useState('')
+      const [sessions, setSessions] = useState([])
+      const [selected, setSelected] = useState('')
+      const [transcript, setTranscript] = useState(null)
+      const [text, setText] = useState('')
+      const [busy, setBusy] = useState(false)
+      const [loading, setLoading] = useState(false)
+      const [refreshToken, setRefreshToken] = useState(0)
+      const [error, setError] = useState('')
+      const [notice, setNotice] = useState('')
+      const logRef = useRef(null)
+
+      useEffect(() => {
+        let cancelled = false
+        api.state().then(next => {
+          if (cancelled) return
+          setSnap(next)
+          setPeer(current => {
+            if (current) return current
+            const peers = next.peers ?? []
+            return peers.find(item => item.default)?.id ?? peers[0]?.id ?? ''
+          })
+        }).catch(err => { if (!cancelled) setError(String(err?.message ?? err)) })
+        return () => { cancelled = true }
+      }, [api])
+
+      useEffect(() => {
+        if (!peer) { setSessions([]); setSelected(''); setTranscript(null); return }
+        let cancelled = false
+        setLoading(true)
+        api.action('sessions', { peer }).then(result => {
+          if (cancelled) return
+          const list = result?.sessions ?? []
+          setSessions(list)
+          setSelected(current => list.some(item => item.id === current) ? current : (list[0]?.id ?? ''))
+          setError('')
+        }).catch(err => { if (!cancelled) setError(String(err?.message ?? err)) })
+          .finally(() => { if (!cancelled) setLoading(false) })
+        return () => { cancelled = true }
+      }, [api, peer, refreshToken])
+
+      useEffect(() => {
+        if (!peer || !selected) { setTranscript(null); return }
+        let cancelled = false
+        const pull = (quiet) => {
+          api.action('transcript', { peer, sessionId: selected }).then(result => {
+            if (!cancelled) { setTranscript(result); if (!quiet) setError('') }
+          }).catch(err => { if (!cancelled && !quiet) setError(String(err?.message ?? err)) })
+        }
+        pull(false)
+        const timer = setInterval(() => pull(true), 2000)
+        return () => { cancelled = true; clearInterval(timer) }
+      }, [api, peer, selected, refreshToken])
+
+      useEffect(() => {
+        const node = logRef.current
+        if (node) node.scrollTop = node.scrollHeight
+      }, [transcript])
+
+      const send = async () => {
+        const value = text.trim()
+        if (!value || !peer || !selected || busy) return
+        setBusy(true); setError(''); setNotice('')
+        try {
+          await api.action('prompt', { peer, sessionId: selected, text: value })
+          setText('')
+          setNotice(t('sessionsSent'))
+          const result = await api.action('transcript', { peer, sessionId: selected })
+          setTranscript(result)
+        } catch (err) {
+          setError(String(err?.message ?? err))
+        } finally {
+          setBusy(false)
+        }
+      }
+
+      const peers = snap?.peers ?? []
+      const messages = transcript?.messages ?? []
+      const selectedSession = sessions.find(item => item.id === selected)
+
+      return h('div', { className: 'dsh-link-remote-page' },
+        h('style', null, CSS),
+        h('header', { className: 'dsh-link-remote-head' },
+          h('div', null,
+            h('h2', { className: 'dsh-link-remote-title' }, t('sessionsTitle')),
+            h('p', { className: 'dsh-link-remote-subtitle' }, t('sessionsSubtitle'))),
+          h('div', { className: 'dsh-link-remote-tools' },
+            h('label', { className: 'dsh-link-remote-peer' },
+              h('span', null, t('sessionsPeer')),
+              h('select', {
+                className: 'dsh-link-select',
+                value: peer,
+                onChange: event => setPeer(event.target.value),
+                disabled: peers.length === 0,
+              }, peers.map(item => h('option', { key: item.id, value: item.id }, item.name || item.id)))),
+            h(Btn, {
+              onClick: () => setRefreshToken(value => value + 1),
+              disabled: !peer || busy,
+            }, t('sessionsRefresh')))),
+        error ? h('div', { className: 'dsh-link-error' }, error) : null,
+        notice ? h('div', { className: 'dsh-link-hint' }, notice) : null,
+        peers.length === 0
+          ? h('div', { className: 'dsh-link-remote-empty' }, t('sessionsNoPeers'))
+          : h('div', { className: 'dsh-link-remote-body' },
+            h('aside', { className: 'dsh-link-remote-list' },
+              loading
+                ? h('div', { className: 'dsh-link-empty' }, t('sessionsLoading'))
+                : sessions.length === 0
+                  ? h('div', { className: 'dsh-link-empty' }, t('sessionsEmpty'))
+                  : sessions.map(item => h('button', {
+                    key: item.id,
+                    type: 'button',
+                    className: 'dsh-link-remote-session',
+                    'data-active': item.id === selected ? 'true' : 'false',
+                    onClick: () => setSelected(item.id),
+                  },
+                    h('span', { className: 'dsh-link-remote-session-title' }, item.title || item.id),
+                    h('span', { className: 'dsh-link-remote-session-meta' },
+                      h('span', { className: 'dsh-link-remote-dot', 'data-live': item.live ? 'true' : 'false' }),
+                      h('span', null, item.live ? t('sessionsLive') : t('sessionsCold')),
+                      item.cwd ? h('span', { className: 'dsh-link-mono' }, item.cwd) : null)))),
+            h('section', { className: 'dsh-link-remote-chat' },
+              selectedSession
+                ? h('div', { className: 'dsh-link-remote-chat-head' },
+                  h('strong', null, selectedSession.title || selectedSession.id),
+                  h('span', { className: 'dsh-link-hint' }, selectedSession.cwd || ''))
+                : null,
+              selected
+                ? h('div', { className: 'dsh-link-remote-log', ref: logRef },
+                  messages.length === 0
+                    ? h('div', { className: 'dsh-link-empty' }, t('sessionsPick'))
+                    : messages.map(message => h('div', {
+                      key: message.seq,
+                      className: 'dsh-link-remote-message',
+                      'data-role': message.role,
+                      'data-tool': message.tool ? 'true' : 'false',
+                      'data-error': message.isError ? 'true' : 'false',
+                    },
+                      h('div', { className: 'dsh-link-remote-message-head' },
+                        h('span', null, message.role === 'user' ? t('you') : message.role === 'assistant' ? t('assistant') : (message.name || t('tool'))),
+                        h('span', { className: 'dsh-link-mono' }, formatTime(message.time))),
+                      h('div', { className: 'dsh-link-remote-message-text' }, message.text))))
+                : h('div', { className: 'dsh-link-remote-empty' }, t('sessionsPick')),
+              h('div', { className: 'dsh-link-remote-compose' },
+                h('textarea', {
+                  className: 'dsh-link-textarea',
+                  rows: 2,
+                  value: text,
+                  placeholder: t('sessionsCompose'),
+                  disabled: !selected || busy,
+                  onChange: event => setText(event.target.value),
+                  onKeyDown: event => {
+                    if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() }
+                  },
+                }),
+                h(Btn, { primary: true, onClick: () => { void send() }, disabled: !selected || busy || !text.trim() },
+                  busy ? t('sessionsSending') : t('sessionsSend'))),
+              h('div', { className: 'dsh-link-hint' }, t('sessionsHint')))))
+    }
+
     return {
       inject: ['slots', 'locale'],
       apply(ctx) {
@@ -1196,6 +1464,19 @@ window.__ModuleLoader__.load({
           id: 'remote-link',
           order: 60,
         }, RemoteLinkIcon))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+          name: 'sidebar.panellist',
+          id: 'remote-sessions',
+          order: 61,
+          label: () => t('sessionsPanel'),
+          locale: NS,
+        }, RemoteSessionsIcon))
+        ctx.slots.inject('main', () => ctx.slots.register({
+          name: 'main',
+          key: 'remote-sessions',
+          locale: NS,
+          inject: () => ({ t, api }),
+        }, RemoteSessionsPanel))
       },
     }
   },
