@@ -2,6 +2,8 @@
 
 目标：在第二台电脑上安装 DSH Link，把它配置成**被控端（host）**，然后从当前这台 Mac 配对过去。
 
+插件仓库：https://github.com/inkwindA/dsh-link.git（Private）
+
 > 当前这台 Mac 已经是控制端（`role: client`）。下面的步骤都在**第二台机器**上执行，最后两步回到这台 Mac。
 
 ---
